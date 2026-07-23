@@ -2,6 +2,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from collections import Counter
+from urllib.parse import quote
+import requests
 import streamlit as st
 
 BASE = Path(__file__).parent
@@ -45,6 +47,7 @@ def init():
         early_seen=False,
         target=10,
         name="",
+        search_results=[],
     )
     for k,v in defaults.items():
         if k not in st.session_state:
@@ -52,6 +55,54 @@ def init():
 
 def all_titles():
     return [m["title"] for m in MOVIES] + st.session_state.custom
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def search_movie_library(query: str):
+    """Search IMDb's public suggestion endpoint, then merge local matches."""
+    query = query.strip()
+    if len(query) < 2:
+        return []
+    results = []
+    seen = set()
+    try:
+        first = quote(query[0].lower())
+        url = f"https://v2.sg.media-imdb.com/suggestion/{first}/{quote(query)}.json"
+        response = requests.get(url, timeout=6, headers={"User-Agent": "Mozilla/5.0"})
+        response.raise_for_status()
+        for item in response.json().get("d", []):
+            if item.get("qid") not in {"movie", "tvMovie", "short", "video"}:
+                continue
+            title = item.get("l")
+            if not title:
+                continue
+            year = item.get("y")
+            label = f"{title} ({year})" if year else title
+            key = label.lower()
+            if key not in seen:
+                results.append({"label": label, "title": title, "year": year})
+                seen.add(key)
+            if len(results) >= 12:
+                break
+    except requests.RequestException:
+        pass
+
+    for movie in MOVIES:
+        if query.lower() in movie["title"].lower():
+            label = f'{movie["title"]} ({movie["year"]})'
+            if label.lower() not in seen:
+                results.append({"label": label, "title": movie["title"], "year": movie["year"]})
+                seen.add(label.lower())
+    return results[:15]
+
+def add_selected_title(title: str):
+    title = title.strip()
+    if title and title not in st.session_state.selected:
+        st.session_state.selected.append(title)
+
+def remove_selected_title(title: str):
+    if title in st.session_state.selected:
+        st.session_state.selected.remove(title)
+
 
 def start_ranking():
     chosen = list(dict.fromkeys(st.session_state.selected + st.session_state.custom))
@@ -180,22 +231,33 @@ if st.session_state.stage=="welcome":
 elif st.session_state.stage=="select":
     st.title("Start with films that matter to you")
     st.write("Choose **8–15 favorites**. They do not need to be the “best” films—only films you would genuinely miss.")
-    query=st.text_input("Search films", placeholder="Search by title")
-    filtered=[m for m in MOVIES if query.lower() in m["title"].lower()] if query else MOVIES
-    options=[f'{m["title"]} ({m["year"]})' for m in filtered]
-    reverse={f'{m["title"]} ({m["year"]})':m["title"] for m in filtered}
-    picked=st.multiselect("Your films", options, default=[])
-    new=[reverse[x] for x in picked]
-    st.session_state.selected=list(dict.fromkeys(st.session_state.selected+new))
+    query=st.text_input("Search the movie library", placeholder="Type at least two letters, then choose a result")
+    results = search_movie_library(query) if query.strip() else []
+    if query.strip() and not results:
+        st.info("No live result found. Add the exact title below and keep going.")
+    for i, item in enumerate(results):
+        cols=st.columns([6,1])
+        cols[0].markdown(f'**{item["label"]}**')
+        already=item["title"] in st.session_state.selected
+        if cols[1].button("Added" if already else "Add", key=f"add_search_{i}_{item['label']}", disabled=already, use_container_width=True):
+            add_selected_title(item["title"]); st.rerun()
+
+    st.markdown("#### Your starting films")
     if st.session_state.selected:
-        st.caption("Selected: "+", ".join(st.session_state.selected))
-    custom=st.text_input("Missing a film? Add it", placeholder="One title or grouped entry")
-    if st.button("Add custom film") and custom.strip():
+        for i,title in enumerate(st.session_state.selected):
+            cols=st.columns([7,1])
+            cols[0].markdown(f'<div class="card"><b>{title}</b></div>', unsafe_allow_html=True)
+            if cols[1].button("Remove", key=f"remove_selected_{i}"):
+                remove_selected_title(title); st.rerun()
+    else:
+        st.caption("No films added yet.")
+
+    custom=st.text_input("Add an exact title or grouped entry", placeholder="Example: Roman Holiday / Sabrina")
+    if st.button("Add exact title", use_container_width=True) and custom.strip():
+        add_selected_title(custom.strip())
         if custom.strip() not in st.session_state.custom:
             st.session_state.custom.append(custom.strip())
         st.rerun()
-    if st.session_state.custom:
-        st.caption("Custom: "+", ".join(st.session_state.custom))
     c1,c2=st.columns([1,1])
     with c1:
         if st.button("Back"):
