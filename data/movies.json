@@ -1,0 +1,557 @@
+[
+  {
+    "title": "The Shawshank Redemption",
+    "year": 1994,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "hope",
+      "friendship",
+      "resilience",
+      "redemption"
+    ]
+  },
+  {
+    "title": "Star Wars",
+    "year": 1977,
+    "genres": [
+      "Science Fiction",
+      "Adventure"
+    ],
+    "themes": [
+      "hope",
+      "heroism",
+      "destiny",
+      "sacrifice"
+    ]
+  },
+  {
+    "title": "Miracle",
+    "year": 2004,
+    "genres": [
+      "Sports",
+      "Drama"
+    ],
+    "themes": [
+      "leadership",
+      "teamwork",
+      "discipline",
+      "belief"
+    ]
+  },
+  {
+    "title": "Avengers: Infinity War / Endgame",
+    "year": 2018,
+    "genres": [
+      "Superhero",
+      "Epic"
+    ],
+    "themes": [
+      "sacrifice",
+      "duty",
+      "loss",
+      "heroism"
+    ]
+  },
+  {
+    "title": "Wind",
+    "year": 1992,
+    "genres": [
+      "Drama",
+      "Sports",
+      "Romance"
+    ],
+    "themes": [
+      "ambition",
+      "love",
+      "competition",
+      "resilience"
+    ]
+  },
+  {
+    "title": "White Squall",
+    "year": 1996,
+    "genres": [
+      "Drama",
+      "Adventure"
+    ],
+    "themes": [
+      "coming-of-age",
+      "leadership",
+      "brotherhood",
+      "loss"
+    ]
+  },
+  {
+    "title": "Interstellar",
+    "year": 2014,
+    "genres": [
+      "Science Fiction",
+      "Drama"
+    ],
+    "themes": [
+      "love",
+      "sacrifice",
+      "time",
+      "hope"
+    ]
+  },
+  {
+    "title": "Black Panther",
+    "year": 2018,
+    "genres": [
+      "Superhero",
+      "Drama"
+    ],
+    "themes": [
+      "leadership",
+      "identity",
+      "legacy",
+      "justice"
+    ]
+  },
+  {
+    "title": "Iron Man",
+    "year": 2008,
+    "genres": [
+      "Superhero",
+      "Adventure"
+    ],
+    "themes": [
+      "growth",
+      "responsibility",
+      "competence",
+      "redemption"
+    ]
+  },
+  {
+    "title": "The Lord of the Rings: The Return of the King",
+    "year": 2003,
+    "genres": [
+      "Fantasy",
+      "Epic"
+    ],
+    "themes": [
+      "friendship",
+      "duty",
+      "sacrifice",
+      "courage"
+    ]
+  },
+  {
+    "title": "Field of Dreams",
+    "year": 1989,
+    "genres": [
+      "Drama",
+      "Fantasy"
+    ],
+    "themes": [
+      "reconciliation",
+      "hope",
+      "family",
+      "faith"
+    ]
+  },
+  {
+    "title": "Apollo 13",
+    "year": 1995,
+    "genres": [
+      "Drama",
+      "History"
+    ],
+    "themes": [
+      "competence",
+      "teamwork",
+      "leadership",
+      "survival"
+    ]
+  },
+  {
+    "title": "Dune: Part One / Part Two",
+    "year": 2021,
+    "genres": [
+      "Science Fiction",
+      "Epic"
+    ],
+    "themes": [
+      "destiny",
+      "power",
+      "identity",
+      "ambition"
+    ]
+  },
+  {
+    "title": "The Truman Show / The Majestic",
+    "year": 1998,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "identity",
+      "authenticity",
+      "memory",
+      "courage"
+    ]
+  },
+  {
+    "title": "Roman Holiday / Sabrina",
+    "year": 1953,
+    "genres": [
+      "Romance",
+      "Classic"
+    ],
+    "themes": [
+      "love",
+      "freedom",
+      "transformation",
+      "dignity"
+    ]
+  },
+  {
+    "title": "Moulin Rouge!",
+    "year": 2001,
+    "genres": [
+      "Musical",
+      "Romance"
+    ],
+    "themes": [
+      "love",
+      "loss",
+      "art",
+      "devotion"
+    ]
+  },
+  {
+    "title": "Saving Private Ryan / Forrest Gump / Cast Away",
+    "year": 1998,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "duty",
+      "resilience",
+      "decency",
+      "survival"
+    ]
+  },
+  {
+    "title": "Braveheart",
+    "year": 1995,
+    "genres": [
+      "Epic",
+      "Drama"
+    ],
+    "themes": [
+      "freedom",
+      "love",
+      "sacrifice",
+      "leadership"
+    ]
+  },
+  {
+    "title": "The Green Mile",
+    "year": 1999,
+    "genres": [
+      "Drama",
+      "Fantasy"
+    ],
+    "themes": [
+      "compassion",
+      "injustice",
+      "faith",
+      "sacrifice"
+    ]
+  },
+  {
+    "title": "Gladiator",
+    "year": 2000,
+    "genres": [
+      "Epic",
+      "Drama"
+    ],
+    "themes": [
+      "honor",
+      "family",
+      "legacy",
+      "justice"
+    ]
+  },
+  {
+    "title": "Master and Commander: The Far Side of the World",
+    "year": 2003,
+    "genres": [
+      "Adventure",
+      "Drama"
+    ],
+    "themes": [
+      "leadership",
+      "duty",
+      "friendship",
+      "competence"
+    ]
+  },
+  {
+    "title": "The Dark Knight",
+    "year": 2008,
+    "genres": [
+      "Crime",
+      "Superhero"
+    ],
+    "themes": [
+      "morality",
+      "chaos",
+      "sacrifice",
+      "conviction"
+    ]
+  },
+  {
+    "title": "The Princess Bride",
+    "year": 1987,
+    "genres": [
+      "Fantasy",
+      "Romance",
+      "Comedy"
+    ],
+    "themes": [
+      "love",
+      "loyalty",
+      "adventure",
+      "wit"
+    ]
+  },
+  {
+    "title": "The Count of Monte Cristo",
+    "year": 2002,
+    "genres": [
+      "Adventure",
+      "Drama"
+    ],
+    "themes": [
+      "revenge",
+      "justice",
+      "redemption",
+      "perseverance"
+    ]
+  },
+  {
+    "title": "Jurassic Park",
+    "year": 1993,
+    "genres": [
+      "Adventure",
+      "Science Fiction"
+    ],
+    "themes": [
+      "wonder",
+      "ambition",
+      "survival",
+      "humility"
+    ]
+  },
+  {
+    "title": "The Goonies",
+    "year": 1985,
+    "genres": [
+      "Adventure",
+      "Family"
+    ],
+    "themes": [
+      "friendship",
+      "wonder",
+      "courage",
+      "loyalty"
+    ]
+  },
+  {
+    "title": "Dead Poets Society",
+    "year": 1989,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "identity",
+      "mentorship",
+      "freedom",
+      "courage"
+    ]
+  },
+  {
+    "title": "The Last Samurai",
+    "year": 2003,
+    "genres": [
+      "Drama",
+      "Epic"
+    ],
+    "themes": [
+      "honor",
+      "redemption",
+      "discipline",
+      "belonging"
+    ]
+  },
+  {
+    "title": "The Darkest Hour",
+    "year": 2017,
+    "genres": [
+      "History",
+      "Drama"
+    ],
+    "themes": [
+      "leadership",
+      "courage",
+      "duty",
+      "conviction"
+    ]
+  },
+  {
+    "title": "Good Will Hunting",
+    "year": 1997,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "growth",
+      "friendship",
+      "vulnerability",
+      "identity"
+    ]
+  },
+  {
+    "title": "A River Runs Through It",
+    "year": 1992,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "family",
+      "memory",
+      "grace",
+      "loss"
+    ]
+  },
+  {
+    "title": "The Martian",
+    "year": 2015,
+    "genres": [
+      "Science Fiction",
+      "Drama"
+    ],
+    "themes": [
+      "competence",
+      "resilience",
+      "humor",
+      "teamwork"
+    ]
+  },
+  {
+    "title": "Rocky",
+    "year": 1976,
+    "genres": [
+      "Sports",
+      "Drama"
+    ],
+    "themes": [
+      "resilience",
+      "dignity",
+      "love",
+      "self-respect"
+    ]
+  },
+  {
+    "title": "Casablanca",
+    "year": 1942,
+    "genres": [
+      "Romance",
+      "Drama"
+    ],
+    "themes": [
+      "love",
+      "sacrifice",
+      "duty",
+      "memory"
+    ]
+  },
+  {
+    "title": "It's a Wonderful Life",
+    "year": 1946,
+    "genres": [
+      "Drama",
+      "Classic"
+    ],
+    "themes": [
+      "hope",
+      "community",
+      "sacrifice",
+      "meaning"
+    ]
+  },
+  {
+    "title": "The Godfather",
+    "year": 1972,
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "themes": [
+      "power",
+      "family",
+      "loyalty",
+      "corruption"
+    ]
+  },
+  {
+    "title": "The Social Network",
+    "year": 2010,
+    "genres": [
+      "Drama"
+    ],
+    "themes": [
+      "ambition",
+      "isolation",
+      "betrayal",
+      "identity"
+    ]
+  },
+  {
+    "title": "Arrival",
+    "year": 2016,
+    "genres": [
+      "Science Fiction",
+      "Drama"
+    ],
+    "themes": [
+      "love",
+      "time",
+      "grief",
+      "choice"
+    ]
+  },
+  {
+    "title": "Up",
+    "year": 2009,
+    "genres": [
+      "Animation",
+      "Adventure"
+    ],
+    "themes": [
+      "love",
+      "grief",
+      "renewal",
+      "adventure"
+    ]
+  },
+  {
+    "title": "Toy Story 3",
+    "year": 2010,
+    "genres": [
+      "Animation",
+      "Drama"
+    ],
+    "themes": [
+      "friendship",
+      "change",
+      "loyalty",
+      "letting-go"
+    ]
+  }
+]

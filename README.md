@@ -1,52 +1,46 @@
-# Storyprint
+# Storyprint — Guided Streamlit MVP
 
-**Discover who you are through the stories you love.**
+Storyprint is a guided self-discovery app built around the films that matter most to a user.
 
-Storyprint is a Streamlit MVP that creates a ranked personal film collection through head-to-head comparisons. Optional explanations are analyzed to generate a lightweight narrative profile of the values and storytelling qualities that resonate with the user.
+## What changed from the first prototype
 
-## Features
+This version treats ranking as the mechanism rather than the product.
 
-- Binary-search insertion ranking
-- Support for grouped films
-- Editable ranked collection
-- Honorable mentions and "just outside" entry
-- Reflection capture after each comparison
-- Theme-based personal Storyprint
-- JSON export
-- Donald's 2026 film collection included as starter data
+The user experience is:
+
+1. Choose 8–15 personally meaningful films.
+2. Rank them through a small number of head-to-head comparisons.
+3. Optionally explain what gives each winner the edge.
+4. Receive an early Storyprint insight after five comparisons.
+5. Complete the ranking and receive a psychological narrative, theme profile, and export.
+
+Donald's Top 20 is included only as a finished example.
 
 ## Run locally
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy on Streamlit Community Cloud
+## Deploy to Streamlit Community Cloud
 
-1. Create a new GitHub repository.
+1. Create a GitHub repository.
 2. Upload the contents of this folder to the repository root.
-3. Sign in to Streamlit Community Cloud.
-4. Choose **Create app** and select the GitHub repository.
-5. Set the entrypoint to `app.py`.
-6. Deploy.
+3. In Streamlit Community Cloud, create an app from that repository.
+4. Use `app.py` as the entrypoint.
+5. Deploy.
 
-No secrets or external database are required for this MVP.
+## MVP limitations
 
-## Current persistence model
+- Session-state persistence only
+- No user accounts
+- No external movie database
+- Profile generation is rules-based rather than model-generated
+- Export is JSON only
 
-Collections live in Streamlit Session State and persist only during the user's active browser session. The Export page lets users download their work as JSON.
+## Best next build
 
-A production version should add authentication and durable storage, such as Supabase or PostgreSQL.
-
-## Suggested next iterations
-
-1. Import an exported collection
-2. Durable accounts and saved collections
-3. Film autocomplete via a licensed metadata API
-4. Shareable public profile pages
-5. PDF and social-card exports
-6. More nuanced profile scoring
-7. Friend/partner collection comparison
+Add persistent accounts, film autocomplete, richer narrative generation, shareable public profiles, and PDF/social-card export.

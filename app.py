@@ -1,401 +1,281 @@
 from __future__ import annotations
-
 import json
 from pathlib import Path
-from typing import Any
-
+from collections import Counter
 import streamlit as st
 
-APP_NAME = "Storyprint"
-DATA_DIR = Path(__file__).parent / "data"
-STARTER_FILE = DATA_DIR / "starter_collection.json"
+BASE = Path(__file__).parent
+MOVIES = json.loads((BASE/"data"/"movies.json").read_text())
+DONALD = json.loads((BASE/"data"/"donald_example.json").read_text())
+MOVIE_MAP = {m["title"]: m for m in MOVIES}
 
-st.set_page_config(
-    page_title="Storyprint",
-    page_icon="🎬",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.set_page_config(page_title="Storyprint", page_icon="🎬", layout="wide")
 
-CUSTOM_CSS = """
+st.markdown("""
 <style>
-.block-container {max-width: 1080px; padding-top: 2rem; padding-bottom: 4rem;}
-.hero {
-    padding: 2.2rem 2.4rem;
-    border-radius: 22px;
-    background: linear-gradient(135deg, #171717 0%, #313131 100%);
-    color: white;
-    margin-bottom: 1.5rem;
-}
-.hero h1 {font-size: 3rem; margin: 0 0 .35rem 0;}
-.hero p {font-size: 1.1rem; opacity: .85; max-width: 760px;}
-.film-card {
-    border: 1px solid rgba(120,120,120,.28);
-    border-radius: 18px;
-    padding: 1.1rem 1.2rem;
-    margin-bottom: .7rem;
-}
-.rank {
-    font-size: 1.45rem;
-    font-weight: 750;
-    min-width: 3rem;
-}
-.muted {opacity: .68;}
-.profile-card {
-    border-left: 5px solid #666;
-    background: rgba(127,127,127,.08);
-    border-radius: 10px;
-    padding: 1rem 1.2rem;
-    margin: .75rem 0;
-}
-.smallcaps {letter-spacing: .12em; text-transform: uppercase; font-size: .75rem; opacity: .65;}
+.block-container{max-width:1050px;padding-top:2rem;padding-bottom:5rem}
+.hero{padding:2.4rem;border-radius:24px;background:linear-gradient(135deg,#111,#343434);color:white;margin-bottom:1.4rem}
+.hero h1{font-size:3.2rem;margin:.2rem 0}.hero p{font-size:1.14rem;opacity:.85;max-width:760px}
+.kicker{text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;opacity:.65}
+.card{border:1px solid rgba(120,120,120,.25);padding:1.05rem 1.2rem;border-radius:16px;margin:.45rem 0}
+.insight{padding:1.2rem 1.4rem;border-left:5px solid #555;background:rgba(120,120,120,.08);border-radius:12px}
+.rank{font-size:1.35rem;font-weight:700}
+.small{font-size:.86rem;opacity:.7}
 </style>
-"""
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
+REASON_TAGS = [
+    "More emotionally resonant","Stronger character arc","Better love story",
+    "Greater cinematic achievement","More personally meaningful","Better ending",
+    "More rewatchable","Stronger leadership story","More hopeful","More original"
+]
 
-def load_starter() -> dict[str, Any]:
-    return json.loads(STARTER_FILE.read_text(encoding="utf-8"))
+def init():
+    defaults = dict(
+        stage="welcome",
+        selected=[],
+        custom=[],
+        ranked=[],
+        pending=[],
+        current=None,
+        low=0,
+        high=0,
+        comparisons=0,
+        reflections=[],
+        early_seen=False,
+        target=10,
+        name="",
+    )
+    for k,v in defaults.items():
+        if k not in st.session_state:
+            st.session_state[k]=v
 
+def all_titles():
+    return [m["title"] for m in MOVIES] + st.session_state.custom
 
-def initialize_state() -> None:
-    starter = load_starter()
-    defaults = {
-        "collection": starter["top_20"],
-        "honorable_mentions": starter["honorable_mentions"],
-        "outside": starter["just_outside"],
-        "candidate": "",
-        "candidate_note": "",
-        "low": 0,
-        "high": 0,
-        "placing": False,
-        "comparison_count": 0,
-        "reasons": [],
-        "last_result": "",
-        "profile_name": "Your",
-    }
-    for key, value in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key] = value
-
-
-def reset_placement() -> None:
-    st.session_state.placing = False
-    st.session_state.candidate = ""
-    st.session_state.candidate_note = ""
-    st.session_state.low = 0
-    st.session_state.high = 0
-    st.session_state.comparison_count = 0
-
-
-def begin_placement(candidate: str, note: str) -> None:
-    candidate = candidate.strip()
-    if not candidate:
-        st.warning("Enter a film or grouped film first.")
+def start_ranking():
+    chosen = list(dict.fromkeys(st.session_state.selected + st.session_state.custom))
+    if len(chosen) < 6:
+        st.warning("Choose at least six films so the profile has enough signal.")
         return
-    if candidate.lower() in {x["title"].lower() for x in st.session_state.collection}:
-        st.warning("That entry is already in the ranked collection.")
-        return
-    st.session_state.candidate = candidate
-    st.session_state.candidate_note = note.strip()
-    st.session_state.low = 0
-    st.session_state.high = len(st.session_state.collection)
-    st.session_state.comparison_count = 0
-    st.session_state.placing = True
-    st.session_state.last_result = ""
+    st.session_state.ranked=[chosen[0]]
+    st.session_state.pending=chosen[1:]
+    st.session_state.comparisons=0
+    st.session_state.reflections=[]
+    st.session_state.early_seen=False
+    load_next()
+    st.session_state.stage="rank"
     st.rerun()
 
+def load_next():
+    if not st.session_state.pending:
+        st.session_state.current=None
+        st.session_state.stage="result"
+        return
+    st.session_state.current=st.session_state.pending.pop(0)
+    st.session_state.low=0
+    st.session_state.high=len(st.session_state.ranked)
 
-def current_midpoint() -> int:
-    return (st.session_state.low + st.session_state.high) // 2
+def midpoint():
+    return (st.session_state.low+st.session_state.high)//2
 
+def save_reflection(winner, loser, tags, note):
+    st.session_state.reflections.append({
+        "winner":winner,"loser":loser,"tags":tags,"note":note.strip()
+    })
 
-def record_reason(winner: str, loser: str, reason: str) -> None:
-    if reason.strip():
-        st.session_state.reasons.append(
-            {"winner": winner, "loser": loser, "reason": reason.strip()}
-        )
-
-
-def resolve_comparison(candidate_wins: bool, reason: str) -> None:
-    mid = current_midpoint()
-    incumbent = st.session_state.collection[mid]["title"]
-    candidate = st.session_state.candidate
-
+def choose(candidate_wins, tags, note):
+    mid=midpoint()
+    challenger=st.session_state.current
+    incumbent=st.session_state.ranked[mid]
     if candidate_wins:
-        record_reason(candidate, incumbent, reason)
-        st.session_state.high = mid
+        save_reflection(challenger, incumbent, tags, note)
+        st.session_state.high=mid
     else:
-        record_reason(incumbent, candidate, reason)
-        st.session_state.low = mid + 1
-
-    st.session_state.comparison_count += 1
-
-    if st.session_state.low >= st.session_state.high:
-        position = st.session_state.low
-        st.session_state.collection.insert(
-            position,
-            {
-                "title": candidate,
-                "note": st.session_state.candidate_note,
-            },
-        )
-        st.session_state.last_result = (
-            f"Placed **{candidate}** at #{position + 1} "
-            f"after {st.session_state.comparison_count} comparison"
-            f"{'s' if st.session_state.comparison_count != 1 else ''}."
-        )
-        reset_placement()
+        save_reflection(incumbent, challenger, tags, note)
+        st.session_state.low=mid+1
+    st.session_state.comparisons+=1
+    if st.session_state.low>=st.session_state.high:
+        st.session_state.ranked.insert(st.session_state.low, challenger)
+        load_next()
     st.rerun()
 
-
-def move_entry(index: int, direction: int) -> None:
-    new_index = index + direction
-    if 0 <= new_index < len(st.session_state.collection):
-        items = st.session_state.collection
-        items[index], items[new_index] = items[new_index], items[index]
-        st.rerun()
-
-
-def remove_entry(index: int) -> None:
-    removed = st.session_state.collection.pop(index)
-    st.session_state.honorable_mentions.append(removed["title"])
-    st.rerun()
-
-
-def profile_metrics() -> dict[str, int]:
-    categories = {
-        "Hope & resilience": ["hope", "resilience", "persever", "surviv", "redemption"],
-        "Love & connection": ["love", "romance", "relationship", "heart", "human"],
-        "Leadership & duty": ["leadership", "duty", "sacrifice", "team", "competence"],
-        "Character & growth": ["character", "arc", "coming-of-age", "growth", "identity"],
-        "Craft & achievement": ["cinematic", "storytelling", "performance", "world-building", "brilliant"],
-    }
-    scores = {k: 0 for k in categories}
-    corpus = " ".join(x.get("reason", "") for x in st.session_state.reasons).lower()
-    corpus += " " + " ".join(x.get("note", "") for x in st.session_state.collection).lower()
-    for category, keywords in categories.items():
-        scores[category] = sum(corpus.count(keyword) for keyword in keywords)
-    if not any(scores.values()):
-        scores = {
-            "Hope & resilience": 5,
-            "Love & connection": 4,
-            "Leadership & duty": 5,
-            "Character & growth": 4,
-            "Craft & achievement": 3,
+def theme_scores():
+    scores=Counter()
+    for title in st.session_state.ranked:
+        for t in MOVIE_MAP.get(title,{}).get("themes",[]):
+            scores[t]+=1
+    for r in st.session_state.reflections:
+        text=(" ".join(r["tags"])+" "+r["note"]).lower()
+        mapping={
+            "hope":["hope","hopeful"],"love":["love","romance","relationship"],
+            "leadership":["leadership","duty","team"],"character":["character","arc","growth"],
+            "craft":["cinematic","original","storytelling"],"meaning":["personal","meaningful","resonant"],
+            "ending":["ending"],"rewatchability":["rewatchable"]
         }
+        for label,keys in mapping.items():
+            if any(k in text for k in keys): scores[label]+=2
     return scores
 
-
-def profile_narrative() -> str:
-    scores = profile_metrics()
-    ordered = sorted(scores.items(), key=lambda item: item[1], reverse=True)
-    primary, secondary = ordered[0][0], ordered[1][0]
-
-    openings = {
-        "Hope & resilience": "You return to stories that insist hope remains meaningful under pressure.",
-        "Love & connection": "You respond most strongly when love changes the direction of a life.",
-        "Leadership & duty": "You admire characters who accept responsibility and lead through service.",
-        "Character & growth": "You value transformation: people becoming more fully themselves through adversity.",
-        "Craft & achievement": "You are moved by filmmaking in which ambition, execution, and emotional purpose align.",
+def insight(short=False):
+    scores=theme_scores()
+    top=[x for x,_ in scores.most_common(4)]
+    lead=top[0] if top else "meaning"
+    templates={
+        "hope":"You are drawn to stories that protect hope without pretending suffering is easy.",
+        "love":"You respond strongly when love transforms character rather than merely decorating the plot.",
+        "leadership":"You admire people who carry responsibility, serve others, and remain competent under pressure.",
+        "character":"You care most about who people become when circumstances strip away performance and comfort.",
+        "craft":"You reward cinematic ambition when it serves emotional meaning.",
+        "meaning":"You choose films by personal resonance more than prestige or consensus.",
+        "sacrifice":"You repeatedly value sacrifice as the clearest proof of love, duty, or conviction.",
+        "friendship":"Loyalty and friendship appear to be central emotional anchors in the stories you keep.",
     }
-    secondaries = {
-        "Hope & resilience": "You also prize endurance, redemption, and the refusal to surrender one's inner life.",
-        "Love & connection": "Relationships matter because they reveal character rather than merely decorate the plot.",
-        "Leadership & duty": "Competence, teamwork, sacrifice, and moral courage repeatedly earn your respect.",
-        "Character & growth": "Clear arcs and earned endings matter more to you than novelty alone.",
-        "Craft & achievement": "Scale earns a place only when it serves story and emotional resonance.",
-    }
-    return f"{openings[primary]} {secondaries[secondary]} Your collection suggests that character matters, choices carry moral weight, and meaningful endings do not have to be easy or conventionally happy."
+    first=templates.get(lead, templates["meaning"])
+    if short:
+        return first
+    second=[]
+    for t in top[1:4]:
+        phrase=templates.get(t)
+        if phrase and phrase not in second: second.append(phrase)
+    close="Your Storyprint favors earned emotion, moral weight, and characters whose choices matter."
+    return " ".join([first]+second+[close])
 
+def reset():
+    for k in list(st.session_state.keys()):
+        del st.session_state[k]
+    st.rerun()
 
-def export_payload() -> str:
-    payload = {
-        "app": APP_NAME,
-        "profile_name": st.session_state.profile_name,
-        "ranked_collection": st.session_state.collection,
-        "just_outside": st.session_state.outside,
-        "honorable_mentions": st.session_state.honorable_mentions,
-        "comparison_reasons": st.session_state.reasons,
-        "profile": profile_narrative(),
-        "profile_metrics": profile_metrics(),
-    }
-    return json.dumps(payload, indent=2)
-
-
-initialize_state()
+init()
 
 with st.sidebar:
     st.markdown("## 🎬 Storyprint")
-    page = st.radio(
-        "Navigate",
-        ["Home", "Rank a film", "Collection", "Profile", "Export"],
-        label_visibility="collapsed",
-    )
-    st.divider()
-    st.session_state.profile_name = st.text_input(
-        "Collection owner",
-        value=st.session_state.profile_name,
-        help="Used in the profile heading.",
-    )
-    if st.button("Restore Donald's starter list", use_container_width=True):
-        starter = load_starter()
-        st.session_state.collection = starter["top_20"]
-        st.session_state.honorable_mentions = starter["honorable_mentions"]
-        st.session_state.outside = starter["just_outside"]
-        st.session_state.reasons = []
-        reset_placement()
+    progress={"welcome":0,"select":20,"rank":55,"result":100,"example":100}.get(st.session_state.stage,0)
+    st.progress(progress/100)
+    st.caption("A guided self-portrait through film.")
+    if st.button("Start over", use_container_width=True):
+        reset()
+
+if st.session_state.stage=="welcome":
+    st.markdown("""
+    <div class="hero">
+      <div class="kicker">Your stories. Your values. Your Storyprint.</div>
+      <h1>Discover yourself through the films you love.</h1>
+      <p>Choose the movies that matter to you. Make a few honest head-to-head decisions.
+      Storyprint turns those choices—and the reasons behind them—into a personal cinematic profile.</p>
+    </div>
+    """, unsafe_allow_html=True)
+    a,b=st.columns([1,1])
+    with a:
+        st.subheader("Build mine")
+        st.write("Start with films you already love. No ratings. No reviews. Just meaningful choices.")
+        if st.button("Begin my Storyprint", type="primary", use_container_width=True):
+            st.session_state.stage="select"; st.rerun()
+    with b:
+        st.subheader("See an example")
+        st.write("Explore Donald's finished Top 20 and the psychological themes it reveals.")
+        if st.button("View Donald's Storyprint", use_container_width=True):
+            st.session_state.stage="example"; st.rerun()
+
+elif st.session_state.stage=="select":
+    st.title("Start with films that matter to you")
+    st.write("Choose **8–15 favorites**. They do not need to be the “best” films—only films you would genuinely miss.")
+    query=st.text_input("Search films", placeholder="Search by title")
+    filtered=[m for m in MOVIES if query.lower() in m["title"].lower()] if query else MOVIES
+    options=[f'{m["title"]} ({m["year"]})' for m in filtered]
+    reverse={f'{m["title"]} ({m["year"]})':m["title"] for m in filtered}
+    picked=st.multiselect("Your films", options, default=[])
+    new=[reverse[x] for x in picked]
+    st.session_state.selected=list(dict.fromkeys(st.session_state.selected+new))
+    if st.session_state.selected:
+        st.caption("Selected: "+", ".join(st.session_state.selected))
+    custom=st.text_input("Missing a film? Add it", placeholder="One title or grouped entry")
+    if st.button("Add custom film") and custom.strip():
+        if custom.strip() not in st.session_state.custom:
+            st.session_state.custom.append(custom.strip())
         st.rerun()
+    if st.session_state.custom:
+        st.caption("Custom: "+", ".join(st.session_state.custom))
+    c1,c2=st.columns([1,1])
+    with c1:
+        if st.button("Back"):
+            st.session_state.stage="welcome"; st.rerun()
+    with c2:
+        if st.button("Start comparisons", type="primary", use_container_width=True):
+            start_ranking()
 
-if page == "Home":
-    st.markdown(
-        """
-        <div class="hero">
-          <div class="smallcaps">Your stories. Your values. Your storyprint.</div>
-          <h1>Discover yourself through the films you love.</h1>
-          <p>Build a definitive collection with simple head-to-head choices.
-          Storyprint turns the reasons behind those choices into a portrait of
-          the values, emotions, and kinds of stories that move you.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Ranked entries", len(st.session_state.collection))
-    c2.metric("Honorable mentions", len(st.session_state.honorable_mentions))
-    c3.metric("Recorded reasons", len(st.session_state.reasons))
+elif st.session_state.stage=="rank":
+    total=len(st.session_state.ranked)+len(st.session_state.pending)+(1 if st.session_state.current else 0)
+    done=len(st.session_state.ranked)
+    st.caption(f"Building your collection · {done} of {total} placed")
+    st.progress(done/total if total else 1)
 
-    st.markdown("### How it works")
-    st.write(
-        "**1. Add a challenger.** Enter a film—or a meaningful group of films.  \n"
-        "**2. Choose head-to-head.** The app finds its position with a small number of comparisons.  \n"
-        "**3. Explain the edge.** Optional reflections become the raw material for your profile.  \n"
-        "**4. Reveal your Storyprint.** See the themes that unite your personal canon."
-    )
-    st.info("Start on **Rank a film** to challenge the current collection.")
+    if st.session_state.comparisons>=5 and not st.session_state.early_seen:
+        st.markdown("### Your first Storyprint signal")
+        st.markdown(f'<div class="insight">{insight(short=True)}</div>', unsafe_allow_html=True)
+        st.write("This is provisional. Keep going and the profile will sharpen.")
+        if st.button("Continue ranking", type="primary"):
+            st.session_state.early_seen=True; st.rerun()
+        st.stop()
 
-elif page == "Rank a film":
-    st.title("Rank a film")
+    mid=midpoint()
+    incumbent=st.session_state.ranked[mid]
+    challenger=st.session_state.current
+    st.title("Which one would you miss more?")
+    st.caption("Do not choose the more acclaimed film. Choose the one that matters more to you.")
+    l,r=st.columns(2)
+    with l:
+        st.markdown(f'<div class="card"><div class="kicker">Challenger</div><h2>{challenger}</h2></div>', unsafe_allow_html=True)
+    with r:
+        st.markdown(f'<div class="card"><div class="kicker">Current collection</div><h2>{incumbent}</h2></div>', unsafe_allow_html=True)
 
-    if st.session_state.last_result:
-        st.success(st.session_state.last_result)
+    tags=st.multiselect("What gives the winner the edge? (optional)", REASON_TAGS, key=f"tags_{st.session_state.comparisons}_{mid}")
+    note=st.text_area("Say it in your own words (optional)", placeholder="It feels more human... the ending stays with me... I admire the leadership...", key=f"note_{st.session_state.comparisons}_{mid}")
+    b1,b2=st.columns(2)
+    if b1.button(f"Choose {challenger}", type="primary", use_container_width=True):
+        choose(True,tags,note)
+    if b2.button(f"Choose {incumbent}", use_container_width=True):
+        choose(False,tags,note)
 
-    if not st.session_state.placing:
-        with st.form("candidate_form"):
-            candidate = st.text_input(
-                "Film or grouped entry",
-                placeholder="Example: Dune: Part One / Part Two",
-            )
-            note = st.text_area(
-                "Why might it belong? (optional)",
-                placeholder="Scale, emotional resonance, performances, love story…",
-                height=90,
-            )
-            submitted = st.form_submit_button("Begin ranking", use_container_width=True)
-        if submitted:
-            begin_placement(candidate, note)
-    else:
-        mid = current_midpoint()
-        incumbent = st.session_state.collection[mid]["title"]
-        candidate = st.session_state.candidate
+elif st.session_state.stage=="result":
+    st.markdown("""
+    <div class="hero">
+      <div class="kicker">Your first Storyprint</div>
+      <h1>Your collection tells a story.</h1>
+      <p>The ranking is the structure. The meaning comes from the pattern beneath it.</p>
+    </div>
+    """, unsafe_allow_html=True)
+    st.markdown(f'<div class="insight">{insight()}</div>', unsafe_allow_html=True)
+    left,right=st.columns([1.25,1])
+    with left:
+        st.subheader("Your ranked collection")
+        for i,title in enumerate(st.session_state.ranked,1):
+            st.markdown(f'<div class="card"><span class="rank">{i}.</span> &nbsp; <b>{title}</b></div>', unsafe_allow_html=True)
+    with right:
+        st.subheader("Themes showing up")
+        scores=theme_scores()
+        for t,v in scores.most_common(8):
+            st.write(f"**{t.title()}**")
+            st.progress(v/max(scores.values()) if scores else 0)
+        st.subheader("Your own words")
+        meaningful=[r for r in st.session_state.reflections if r["note"]]
+        if meaningful:
+            for r in meaningful[-5:]:
+                st.markdown(f'> **{r["winner"]}** over *{r["loser"]}*: {r["note"]}')
+        else:
+            st.caption("Add written reflections during comparisons to make this section more personal.")
+    payload={
+        "ranked_collection":st.session_state.ranked,
+        "reflections":st.session_state.reflections,
+        "profile":insight(),
+        "theme_scores":dict(theme_scores())
+    }
+    st.download_button("Download my Storyprint", json.dumps(payload,indent=2), "my_storyprint.json", "application/json", use_container_width=True)
 
-        st.caption(
-            f"Comparison {st.session_state.comparison_count + 1} · "
-            f"searching positions {st.session_state.low + 1}–{st.session_state.high + 1}"
-        )
-        st.subheader("Which belongs higher in your collection?")
-        left, right = st.columns(2)
-        with left:
-            st.markdown(f'<div class="film-card"><h3>{candidate}</h3><p class="muted">Challenger</p></div>', unsafe_allow_html=True)
-        with right:
-            st.markdown(f'<div class="film-card"><h3>{incumbent}</h3><p class="muted">Current #{mid + 1}</p></div>', unsafe_allow_html=True)
-
-        reason = st.text_area(
-            "What gives the winner the edge? (optional)",
-            key=f"reason_{st.session_state.comparison_count}_{mid}",
-            placeholder="More emotionally resonant, clearer character arc, greater cinematic achievement…",
-            height=90,
-        )
-        b1, b2 = st.columns(2)
-        if b1.button(f"Choose {candidate}", use_container_width=True, type="primary"):
-            resolve_comparison(True, reason)
-        if b2.button(f"Choose {incumbent}", use_container_width=True):
-            resolve_comparison(False, reason)
-        if st.button("Cancel ranking"):
-            reset_placement()
-            st.rerun()
-
-elif page == "Collection":
-    st.title(f"{st.session_state.profile_name} Definitive Film Collection")
-    st.caption("Use the arrows for fine adjustments. Removing an entry sends it to honorable mentions.")
-
-    for i, item in enumerate(st.session_state.collection):
-        cols = st.columns([0.65, 6.2, 0.55, 0.55, 0.65])
-        cols[0].markdown(f"### {i + 1}")
-        title = item["title"]
-        note = item.get("note", "")
-        cols[1].markdown(f"**{title}**")
-        if note:
-            cols[1].caption(note)
-        cols[2].button("↑", key=f"up_{i}", disabled=i == 0, on_click=move_entry, args=(i, -1))
-        cols[3].button("↓", key=f"down_{i}", disabled=i == len(st.session_state.collection)-1, on_click=move_entry, args=(i, 1))
-        cols[4].button("×", key=f"remove_{i}", on_click=remove_entry, args=(i,))
-
-    st.divider()
-    st.subheader("Just outside")
-    outside = st.text_input("Entry", value=st.session_state.outside, label_visibility="collapsed")
-    st.session_state.outside = outside
-
-    st.subheader("Honorable mentions")
-    mentions_text = st.text_area(
-        "One per line",
-        value="\n".join(st.session_state.honorable_mentions),
-        height=170,
-        label_visibility="collapsed",
-    )
-    st.session_state.honorable_mentions = [
-        x.strip() for x in mentions_text.splitlines() if x.strip()
-    ]
-
-elif page == "Profile":
-    st.title(f"{st.session_state.profile_name} Storyprint")
-    st.markdown(f'<div class="profile-card">{profile_narrative()}</div>', unsafe_allow_html=True)
-
-    scores = profile_metrics()
-    max_score = max(scores.values()) or 1
-    st.subheader("Dominant themes")
-    for label, value in sorted(scores.items(), key=lambda x: x[1], reverse=True):
-        st.write(f"**{label}**")
-        st.progress(value / max_score)
-
-    st.subheader("What the collection suggests")
-    st.write(
-        "- You prefer meaning over cynicism.\n"
-        "- Emotional payoff must feel earned.\n"
-        "- Competence and leadership are most compelling when joined to humility or sacrifice.\n"
-        "- Love matters most when it transforms character.\n"
-        "- Spectacle earns its place when it serves a human story."
-    )
-
-    if st.session_state.reasons:
-        st.subheader("Your own language")
-        for item in st.session_state.reasons[-8:]:
-            st.markdown(
-                f'> **{item["winner"]}** over *{item["loser"]}*: {item["reason"]}'
-            )
-    else:
-        st.info("Add and rank films with explanations to personalize this profile further.")
-
-elif page == "Export":
-    st.title("Export your Storyprint")
-    st.write("Download a portable JSON file containing the ranked collection, reflections, and generated profile.")
-    data = export_payload()
-    st.download_button(
-        "Download collection JSON",
-        data=data,
-        file_name="storyprint_collection.json",
-        mime="application/json",
-        use_container_width=True,
-        type="primary",
-    )
-    st.code(data, language="json")
+elif st.session_state.stage=="example":
+    st.title("Donald's Storyprint")
+    st.markdown('<div class="insight">This collection favors hope over cynicism, competence under pressure, transformative love, sacrificial leadership, and endings that feel emotionally earned. Its heroes are rarely defined by power alone; they become meaningful through responsibility, loyalty, courage, and the refusal to surrender their inner lives.</div>', unsafe_allow_html=True)
+    for i,title in enumerate(DONALD,1):
+        st.markdown(f'<div class="card"><span class="rank">{i}.</span> &nbsp; <b>{title}</b></div>', unsafe_allow_html=True)
+    if st.button("Build my own", type="primary", use_container_width=True):
+        st.session_state.stage="select"; st.rerun()
